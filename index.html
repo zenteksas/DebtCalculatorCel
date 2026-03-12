@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Calculadora Estratégica</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- PWA Setup -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1E212D">
+</head>
+<body>
+
+    <!-- App Header -->
+    <header class="app-header">
+        <div class="header-content">
+            <div class="user-greeting">
+                <h1>Mis Deudas</h1>
+                <p>Plan de Liberación Financiera</p>
+            </div>
+            <div class="health-btn-container">
+                <button id="btn-health-indicator" class="health-indicator success">
+                    <i class="fas fa-heartbeat"></i> <span id="health-percentage">0%</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main id="app-content">
+        
+        <!-- Vista 1: Dashboard (Tarjetas de Deuda) -->
+        <section id="view-dashboard" class="view active-view">
+            <!-- Resumen Financiero -->
+            <div class="summary-card">
+                <div class="summary-item">
+                    <span>Deuda Total</span>
+                    <h2 id="summary-total-debt">$0</h2>
+                </div>
+                <div class="summary-item">
+                    <span>Cuota Mensual</span>
+                    <h2 id="summary-total-fee">$0</h2>
+                </div>
+            </div>
+
+            <!-- Boton primario agregar -->
+            <button class="btn-primary full-width mt-15" onclick="app.showAddForm()">
+                <i class="fas fa-plus"></i> Agregar Nueva Deuda
+            </button>
+
+            <!-- Lista de tarjetas de deudas -->
+            <div class="debts-list" id="debts-container">
+                <!-- Se inyectaran dinamicaemente aqui -->
+                <div class="empty-state">
+                    <i class="fas fa-money-check-alt"></i>
+                    <p>No tienes deudas registradas.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Vista 2: Estrategias de Liberación -->
+        <section id="view-strategy" class="view">
+            <h2><i class="fas fa-rocket text-primary"></i> Tu Estrategia</h2>
+            <div class="card form-card">
+                <div class="form-group">
+                    <label>Estrategia de Pago</label>
+                    <select id="strategy-selector">
+                        <option value="snowball">Bola de Nieve (Victorias Rápidas)</option>
+                        <option value="cashflow">Flujo de Caja (CFI)</option>
+                        <option value="avalanche">Avalancha (Ahorro de Intereses)</option>
+                    </select>
+                </div>
+                <p id="strategy-desc" class="help-text">Ataca primero las deudas más pequeñas. Al saldarlas rápido, obtienes 'victorias' psicológicas y liberas la cuota pronto.</p>
+
+                <div class="form-group">
+                    <label>Abono Extra Constante Mensual ($)</label>
+                    <input type="number" id="strategy-extra-monthly" inputmode="decimal" value="0">
+                </div>
+
+                <div class="form-group">
+                    <label>Abono Esporádico (Primas/Bonos)</label>
+                    <div class="flex-row">
+                        <input type="number" id="sp-month" placeholder="Mes (ej: 6)" style="flex:1">
+                        <input type="number" id="sp-amount" placeholder="Monto Extra $" style="flex:2">
+                        <button class="btn-icon" onclick="app.addScheduledPayment()"><i class="fas fa-plus"></i></button>
+                    </div>
+                    <div id="scheduled-payments-list" class="sp-list"></div>
+                </div>
+
+                <button class="btn-primary full-width" onclick="app.runStrategy()">
+                    <i class="fas fa-calculator"></i> Calcular Plan
+                </button>
+            </div>
+
+            <!-- Resultados -->
+            <div id="strategy-results" class="results-container hidden mt-15">
+                <div class="result-header">
+                    <h3 id="res-time" class="text-success">¡Libre en X Meses!</h3>
+                </div>
+                <div class="timeline" id="strategy-timeline">
+                    <!-- Logs aqui -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Vista 3: Simulador de Compra -->
+        <section id="view-simulator" class="view">
+            <h2><i class="fas fa-balance-scale text-warning"></i> Compra de Cartera</h2>
+            <div class="card form-card">
+                <p class="mb-15 help-text">Simula si unificar todas tus deudas es matemáticamente una buena decisión.</p>
+                
+                <div class="form-group">
+                    <label>Tasa Efectiva Anual Ofertada (%)</label>
+                    <input type="number" id="sim-rate" inputmode="decimal" value="15.0" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>Plazo Ofrecido (Meses)</label>
+                    <input type="number" id="sim-term" inputmode="numeric" value="60">
+                </div>
+                <div class="form-group">
+                    <label>Nuevos Seguros Mensuales ($)</label>
+                    <input type="number" id="sim-ins" inputmode="numeric" value="0">
+                </div>
+
+                <button class="btn-warning full-width text-dark" onclick="app.runConsolidationSim()">
+                    <i class="fas fa-magic"></i> Correr Simulador
+                </button>
+            </div>
+
+            <div id="sim-results" class="results-container hidden mt-15">
+                <h3 id="sim-verdict">--</h3>
+                <div class="sim-comparison">
+                    <div class="comp-col">
+                        <span class="badg text-muted">Actual</span>
+                        <h4 id="sim-curr-fee">$0</h4>
+                        <span class="text-xs">Cuota Global</span>
+                    </div>
+                    <div class="comp-col">
+                        <span class="badg text-primary">Nueva</span>
+                        <h4 id="sim-new-fee">$0</h4>
+                        <span class="text-xs">Cuota Global</span>
+                    </div>
+                </div>
+                <div id="sim-details" class="sim-details mt-10 text-sm"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="app.switchView('view-dashboard', this)">
+            <i class="fas fa-wallet"></i>
+            <span>Deudas</span>
+        </button>
+        <button class="nav-item" onclick="app.switchView('view-strategy', this)">
+            <i class="fas fa-rocket"></i>
+            <span>Estrategia</span>
+        </button>
+        <button class="nav-item" onclick="app.switchView('view-simulator', this)">
+            <i class="fas fa-balance-scale"></i>
+            <span>Simulador</span>
+        </button>
+    </nav>
+
+
+    <!-- Overlay y Formulario de Deuda (Modal) -->
+    <div id="modal-overlay" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modal-title">Agregar Deuda</h3>
+                <button class="btn-close" onclick="app.hideModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="form-id">
+                <div class="form-group">
+                    <label>Nombre de la Deuda</label>
+                    <input type="text" id="form-nombre" placeholder="Ej: Tarjeta de Crédito">
+                </div>
+                <div class="form-group">
+                    <label>Monto Adeudado ($)</label>
+                    <input type="number" id="form-monto" inputmode="numeric">
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Interés E.A (%)</label>
+                        <input type="number" id="form-ea" inputmode="decimal">
+                    </div>
+                    <div class="form-group">
+                        <label>Cuotas Restantes</label>
+                        <input type="number" id="form-cuotas" inputmode="numeric" value="0">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Cuota Mínima Mensual ($)</label>
+                    <input type="number" id="form-minima" inputmode="numeric">
+                </div>
+
+                <div class="form-group">
+                    <label class="toggle-advanced" onclick="app.toggleAdvancedForm()">
+                        Opciones Avanzadas <i class="fas fa-chevron-down" id="adv-icon"></i>
+                    </label>
+                </div>
+                
+                <div id="advanced-fields" class="hidden">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Cuota de Manejo</label>
+                            <input type="number" id="form-manejo" inputmode="numeric" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>Seguros</label>
+                            <input type="number" id="form-seguros" inputmode="numeric" value="0">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Abono Adicional Fijo ($)</label>
+                        <input type="number" id="form-adicional" inputmode="numeric" value="0">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-primary full-width" onclick="app.saveDebt()">Guardar Deuda</button>
+                <button class="btn-danger full-width mt-10 hidden" id="btn-delete-debt" onclick="app.deleteCurrentDebt()">Eliminar Deuda</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Salud Financiera -->
+    <div id="modal-health" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Salud Financiera</h3>
+                <button class="btn-close" onclick="app.hideHealthModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body text-center">
+                <div class="gauge-container">
+                    <div id="health-gauge" class="gauge"></div>
+                    <h2 id="health-status-text">--</h2>
+                </div>
+                <p class="help-text mt-15">Tu nivel de endeudamiento es la porción de tus ingresos que se va en pagar cuotas mínimas.</p>
+                <div class="form-group text-left mt-15">
+                    <label>Tus Ingresos Mensuales Totales ($)</label>
+                    <input type="number" id="form-ingreso" inputmode="numeric">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-primary full-width" onclick="app.saveIncome()">Actualizar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="calculator.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
